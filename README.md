@@ -3,13 +3,13 @@
 
 [![CI](https://github.com/eliem08/agent-insure/actions/workflows/ci.yml/badge.svg)](https://github.com/eliem08/agent-insure/actions/workflows/ci.yml)
 
-> **Price and adjudicate insurance for the expensive mistakes AI agents make.**
+> **Rate and assess agent errors-and-omissions cover on a carrier's own rate table.**
 
-**Who it's for:** MGAs, brokers and insurtechs building errors-and-omissions cover for AI agents.
+**Who it's for:** carriers, MGAs and brokers building errors-and-omissions cover for AI agents.
 
 **The problem:** Underwriters have no rating model for agent risk and no consistent way to decide agent-caused claims.
 
-**What you get:** A transparent underwriting worksheet with guardrail credits, plus claims adjudication covering warranties, exclusions, deductibles and aggregate limits.
+**What you get:** A transparent underwriting worksheet on your filed rate table (or built-in illustrative rates), guardrail credits, and claim recommendations covering warranties, exclusions, deductibles and aggregate limits. It is a tool for licensed insurers, not insurance: the insurer issues cover and decides claims.
 
 ## Quickstart
 
@@ -34,7 +34,7 @@ docker build -t agent-insure . && docker run -p 8000:8000 -e API_KEYS=sk_... -v 
 
 Every API call needs `Authorization: Bearer <key>` once any key exists; a server on a public address refuses to start without one. Calls are rate-limited per key (60/min, `--rate`) and metered: `agent-insure-web usage` prints calls per key for billing.
 
-Endpoints: `POST /api/quote`, `POST /api/bind`, `POST /api/claim`, plus `GET /healthz` and `GET /api/spec` (machine-readable field list).
+Endpoints: `POST /api/quote`, `POST /api/rates-check`, `POST /api/bind`, `POST /api/claim`, plus `GET /healthz` and `GET /api/spec` (machine-readable field list).
 Files are sent as `{"name": ..., "content": ...}`, folders as `{"files": [...]}` or a base64 zip.
 
 ## Deploy and sell
@@ -60,8 +60,8 @@ Monthly plans start with a 14-day free trial. Prices in USD, billed monthly unle
 
 | Plan | Price | Includes |
 |---|---|---|
-| **Broker** | $199 per month | Unlimited quotes; Bind policies into a policy book; Hosted API |
-| **Carrier** | $999 per month | Claims adjudication; Guardrail-aware pricing; Priority support |
+| **Broker** | $199 per month | Unlimited quotes; Load your carrier rate table; Policy book records; Hosted API |
+| **Carrier** | $999 per month | Claim recommendations; Guardrail-aware pricing; Priority support |
 | **Enterprise** | $5,000 per month | Self-hosted deployment; SLA |
 
 To start a trial or buy a plan, [request access](https://github.com/eliem08/agent-insure/issues/new?title=Agent%20Insure%20trial&labels=sales).
@@ -96,6 +96,27 @@ agent-insure quote --spend-limit 10000 --actions payments email --guardrails hum
 agent-insure bind --holder acme --agent ap-bot --spend-limit 10000 --actions payments --guardrails human_approval audit_log --limit 250000
 agent-insure claim POL-0001 --type wrong_payment --loss 18000 --guardrails-active human_approval audit_log
 ```
+
+## Rate on the carrier's own table
+
+```bash
+agent-insure rates-check examples/carrier-rates.json
+agent-insure --rates examples/carrier-rates.json quote --spend-limit 10000 --actions payments browser_use \
+    --guardrails human_approval audit_log --limit 250000
+```
+
+- **The carrier's numbers:** `--rates` loads a carrier's table (JSON, or CSV with `table,key,value`): base
+  rate, a factor per action, a credit per guardrail and their cap, deductible factors, the multi-action and
+  prior-claims loads, and the minimum premium.
+- **Checked, never guessed:** every number is validated. An action, guardrail or deductible the table does not
+  list is refused rather than rated at a default, and every quote names the table it used.
+- **Built-in rates are examples:** without `--rates` the built-in rates are used and labelled illustrative,
+  not any carrier's. `examples/carrier-rates.json` is a sample, not a real carrier.
+- **What every output says:**
+  - Quotes are "indicative".
+  - Quotes and policy records say they are not an offer, binder or contract of insurance.
+  - A claim result is a recommendation, and the insurer's claims team decides.
+- Selling it as insurance needs a licensed carrier or MGA partner and an actuarial review of the rates.
 
 ## Roadmap
 

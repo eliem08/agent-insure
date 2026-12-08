@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-insure"
 version = "0.1.0"
-description = "Price and adjudicate insurance for the expensive mistakes AI agents make."
+description = "Rate and assess agent errors-and-omissions cover on a carrier's own rate table."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Proprietary" }

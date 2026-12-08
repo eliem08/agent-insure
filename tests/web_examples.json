@@ -43,5 +43,35 @@
     "human_approval"
    ]
   }
+ },
+ {
+  "op": "rates-check",
+  "payload": {
+   "table": {
+    "name": "carrier-rates.json",
+    "content": "{\n  \"carrier\": \"Example Mutual (sample table, not a real carrier)\",\n  \"version\": \"AGT-EO sample 2027-01\",\n  \"base_rate\": 0.011,\n  \"action_factors\": {\n    \"read_only\": 0.5,\n    \"email\": 1.0,\n    \"customer_chat\": 1.15,\n    \"code_deploy\": 1.45,\n    \"payments\": 1.55,\n    \"data_delete\": 1.7,\n    \"browser_use\": 1.35\n  },\n  \"guardrail_credits\": {\n    \"human_approval\": 0.25,\n    \"spend_caps\": 0.15,\n    \"sandbox\": 0.12,\n    \"audit_log\": 0.08\n  },\n  \"max_credit\": 0.45,\n  \"deductible_factors\": {\"1000\": 0.93, \"5000\": 0.84, \"25000\": 0.72},\n  \"multi_action_load\": 0.12,\n  \"claims_load\": 0.3,\n  \"minimum_premium\": 300\n}\n"
+   }
+  }
+ },
+ {
+  "op": "quote",
+  "payload": {
+   "rates": {
+    "name": "carrier-rates.json",
+    "content": "{\n  \"carrier\": \"Example Mutual (sample table, not a real carrier)\",\n  \"version\": \"AGT-EO sample 2027-01\",\n  \"base_rate\": 0.011,\n  \"action_factors\": {\n    \"read_only\": 0.5,\n    \"email\": 1.0,\n    \"customer_chat\": 1.15,\n    \"code_deploy\": 1.45,\n    \"payments\": 1.55,\n    \"data_delete\": 1.7,\n    \"browser_use\": 1.35\n  },\n  \"guardrail_credits\": {\n    \"human_approval\": 0.25,\n    \"spend_caps\": 0.15,\n    \"sandbox\": 0.12,\n    \"audit_log\": 0.08\n  },\n  \"max_credit\": 0.45,\n  \"deductible_factors\": {\"1000\": 0.93, \"5000\": 0.84, \"25000\": 0.72},\n  \"multi_action_load\": 0.12,\n  \"claims_load\": 0.3,\n  \"minimum_premium\": 300\n}\n"
+   },
+   "spend_limit": 10000.0,
+   "actions": [
+    "payments",
+    "browser_use"
+   ],
+   "guardrails": [
+    "human_approval",
+    "audit_log"
+   ],
+   "limit": 250000.0,
+   "deductible": 1000,
+   "prior_claims": 0
+  }
  }
 ]

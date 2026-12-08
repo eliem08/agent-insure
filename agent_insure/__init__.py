@@ -1,4 +1,4 @@
-"""Agent Insure: Price and adjudicate insurance for the expensive mistakes AI agents make."""
+"""Agent Insure: Rate and assess agent errors-and-omissions cover on a carrier's own rate table."""
 
 from .core import *
 

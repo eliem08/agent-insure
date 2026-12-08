@@ -7,6 +7,8 @@ import math
 import os
 from dataclasses import asdict, dataclass, field
 
+from .rates import Rates
+
 __all__ = ["ACTION_RISK", "GUARDRAIL_CREDITS", "COVERED_INCIDENTS", "Quote", "Policy", "ClaimResult", "quote", "Book"]
 
 BASE_RATE = 0.012  # annual premium as share of the coverage limit, before modifiers
@@ -30,6 +32,13 @@ COVERED_INCIDENTS = {
 }
 EXCLUSIONS = {"intentional_misuse", "known_unpatched_vuln", "fines_penalties"}
 DEDUCTIBLE_CREDIT = {0: 1.0, 1000: 0.92, 5000: 0.82, 25000: 0.70}
+DEFAULT_RATES = Rates(  # examples for demos and tests; a carrier's own table replaces them (see rates.py)
+    "built-in", "illustrative", BASE_RATE, ACTION_RISK, GUARDRAIL_CREDITS, 0.6, DEDUCTIBLE_CREDIT, illustrative=True
+)
+DISCLAIMER = (
+    "Illustration only: not an offer, binder or contract of insurance. Cover exists only when a licensed "
+    "insurer issues a policy; its wording, not this output, decides what is covered."
+)
 
 
 @dataclass
@@ -45,7 +54,9 @@ def quote(
     limit: float,
     deductible: int = 1000,
     prior_claims: int = 0,
+    rates: Rates | None = None,
 ) -> Quote:
+    r = rates or DEFAULT_RATES
     if not (math.isfinite(limit) and limit > 0):
         raise ValueError(f"coverage limit must be a finite number > 0, got {limit!r}")
     if not (math.isfinite(spend_limit) and spend_limit >= 0):
@@ -53,26 +64,35 @@ def quote(
     if prior_claims < 0:
         raise ValueError("prior_claims cannot be negative")
     actions, guardrails = sorted(set(actions)), sorted(set(guardrails))  # listing a guardrail twice is not 2x credit
-    unknown = [a for a in actions if a not in ACTION_RISK]
+    unknown = [a for a in actions if a not in r.action_factors]
     if unknown:
-        raise ValueError(f"unknown actions {unknown}")
-    if deductible not in DEDUCTIBLE_CREDIT:
-        raise ValueError(f"deductible must be one of {sorted(DEDUCTIBLE_CREDIT)}")
-    base = limit * BASE_RATE
-    action_mult = max(ACTION_RISK[a] for a in actions) * (1 + 0.1 * (len(actions) - 1)) if actions else 0.5
+        raise ValueError(f"{r.source} does not rate {unknown}; rated actions: {sorted(r.action_factors)}")
+    unrated = [g for g in guardrails if g not in r.guardrail_credits]
+    if unrated and not r.illustrative:
+        raise ValueError(f"{r.source} gives no credit for {unrated}; credited: {sorted(r.guardrail_credits)}")
+    if deductible not in r.deductible_factors:
+        raise ValueError(f"deductible must be one of {sorted(r.deductible_factors)} on {r.source}")
+    base = limit * r.base_rate
+    lowest = min(r.action_factors.values())
+    action_mult = (
+        max(r.action_factors[a] for a in actions) * (1 + r.multi_action_load * (len(actions) - 1))
+        if actions
+        else lowest
+    )
     authority_mult = 1 + min(spend_limit / limit, 1.0)
-    credit = min(sum(GUARDRAIL_CREDITS.get(g, 0) for g in guardrails), 0.6)
-    claims_mult = 1 + 0.25 * prior_claims
-    premium = base * action_mult * authority_mult * (1 - credit) * claims_mult * DEDUCTIBLE_CREDIT[deductible]
+    credit = min(sum(r.guardrail_credits.get(g, 0) for g in guardrails), r.max_credit)
+    claims_mult = 1 + r.claims_load * prior_claims
+    premium = base * action_mult * authority_mult * (1 - credit) * claims_mult * r.deductible_factors[deductible]
     ws = {
         "base (limit x rate)": round(base, 2),
         "action exposure x": round(action_mult, 3),
         "spend authority x": round(authority_mult, 3),
         "guardrail credit -": round(credit, 3),
         "claims history x": claims_mult,
-        "deductible x": DEDUCTIBLE_CREDIT[deductible],
+        "deductible x": r.deductible_factors[deductible],
+        "rates": r.source,
     }
-    return Quote(round(max(premium, 250.0), 2), ws)
+    return Quote(round(max(premium, r.minimum_premium), 2), ws)
 
 
 @dataclass
@@ -86,6 +106,7 @@ class Policy:
     guardrails: list
     premium: float
     paid_out: float = 0.0
+    rates: str = "built-in illustrative rates, not any carrier's filed rates"
     active: bool = True
     claims: list = field(default_factory=list)
 
@@ -113,11 +134,21 @@ class Book:
             with open(self.path, "w", encoding="utf-8") as fh:
                 json.dump([asdict(p) for p in self.policies.values()], fh, indent=2)
 
-    def bind(self, holder, agent, spend_limit, actions, guardrails, limit, deductible=1000, prior_claims=0) -> Policy:
-        q = quote(spend_limit, actions, guardrails, limit, deductible, prior_claims)
+    def bind(
+        self, holder, agent, spend_limit, actions, guardrails, limit, deductible=1000, prior_claims=0, rates=None
+    ) -> Policy:
+        q = quote(spend_limit, actions, guardrails, limit, deductible, prior_claims, rates)
         pid = f"POL-{len(self.policies) + 1:04d}"
         self.policies[pid] = Policy(
-            pid, holder, agent, limit, deductible, list(actions), list(guardrails), q.annual_premium
+            pid,
+            holder,
+            agent,
+            limit,
+            deductible,
+            list(actions),
+            list(guardrails),
+            q.annual_premium,
+            rates=q.worksheet["rates"],
         )
         return self.policies[pid]
 
