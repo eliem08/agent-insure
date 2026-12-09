@@ -1,0 +1,9 @@
+{
+  "agent": "AP bot (accounts payable)",
+  "actions": ["payments", "email"],
+  "spend_limit": 10000,
+  "limit": 250000,
+  "guardrails": ["audit_log"],
+  "controls": {"kill_switch": true, "incident_runbook": false, "scoped_keys": true, "approval_threshold": 500},
+  "runs_per_day": 200
+}

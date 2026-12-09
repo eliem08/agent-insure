@@ -37,6 +37,9 @@ def build_parser():
     sub = ap.add_subparsers(dest="cmd", required=True)
     _risk_args(sub.add_parser("quote"))
     sub.add_parser("rates-check", help="check a carrier rate table and show what it rates").add_argument("table")
+    au = sub.add_parser("audit", help="insurability audit for an agent builder: gaps ranked by premium effect")
+    au.add_argument("profile", help="JSON: actions, spend_limit, limit, guardrails, controls (see examples)")
+    au.add_argument("--out", help="also write the report as a page, e.g. audit.html")
     b = sub.add_parser("bind")
     b.add_argument("--holder", required=True)
     b.add_argument("--agent", required=True)
@@ -54,6 +57,16 @@ def _run(argv=None):
     ap = build_parser()
     a = ap.parse_args(argv)
 
+    if a.cmd == "audit":
+        from .audit import _load, audit, page, text
+
+        result = audit(_load(a.profile), load_rates(a.rates) if a.rates else None)
+        print(text(result))
+        if a.out:
+            with open(a.out, "w", encoding="utf-8") as fh:
+                fh.write(page(result))
+            print(f"wrote {a.out}")
+        return 0
     if a.cmd == "rates-check":
         r = load_rates(a.table)
         print(f"{r.source}: base rate {r.base_rate:.4%} of the limit, minimum premium ${r.minimum_premium:,.2f}")

@@ -5,11 +5,11 @@
 
 > **Rate and assess agent errors-and-omissions cover on a carrier's own rate table.**
 
-**Who it's for:** carriers, MGAs and brokers building errors-and-omissions cover for AI agents.
+**Who it's for:** teams building AI agents (insurability audits), and carriers, MGAs and brokers building agent cover.
 
 **The problem:** Underwriters have no rating model for agent risk and no consistent way to decide agent-caused claims.
 
-**What you get:** A transparent underwriting worksheet on your filed rate table (or built-in illustrative rates), guardrail credits, and claim recommendations covering warranties, exclusions, deductibles and aggregate limits. It is a tool for licensed insurers, not insurance: the insurer issues cover and decides claims.
+**What you get:** An insurability audit an agent builder can act on today: exposure score, missing guardrails ranked by what each would save on premium, and the controls buyers' security reviews ask about. For insurers, a transparent worksheet on your own rate table and claim recommendations. It is a tool, not insurance.
 
 ## Quickstart
 
@@ -34,7 +34,7 @@ docker build -t agent-insure . && docker run -p 8000:8000 -e API_KEYS=sk_... -v 
 
 Every API call needs `Authorization: Bearer <key>` once any key exists; a server on a public address refuses to start without one. Calls are rate-limited per key (60/min, `--rate`) and metered: `agent-insure-web usage` prints calls per key for billing.
 
-Endpoints: `POST /api/quote`, `POST /api/rates-check`, `POST /api/bind`, `POST /api/claim`, plus `GET /healthz` and `GET /api/spec` (machine-readable field list).
+Endpoints: `POST /api/quote`, `POST /api/rates-check`, `POST /api/audit`, `POST /api/bind`, `POST /api/claim`, plus `GET /healthz` and `GET /api/spec` (machine-readable field list).
 Files are sent as `{"name": ..., "content": ...}`, folders as `{"files": [...]}` or a base64 zip.
 
 ## Deploy and sell
@@ -60,7 +60,7 @@ Monthly plans start with a 14-day free trial. Prices in USD, billed monthly unle
 
 | Plan | Price | Includes |
 |---|---|---|
-| **Broker** | $199 per month | Unlimited quotes; Load your carrier rate table; Policy book records; Hosted API |
+| **Broker** | $199 per month | Unlimited audits and quotes; Shareable audit report; Load a carrier rate table; Hosted API |
 | **Carrier** | $999 per month | Claim recommendations; Guardrail-aware pricing; Priority support |
 | **Enterprise** | $5,000 per month | Self-hosted deployment; SLA |
 
@@ -96,6 +96,26 @@ agent-insure quote --spend-limit 10000 --actions payments email --guardrails hum
 agent-insure bind --holder acme --agent ap-bot --spend-limit 10000 --actions payments --guardrails human_approval audit_log --limit 250000
 agent-insure claim POL-0001 --type wrong_payment --loss 18000 --guardrails-active human_approval audit_log
 ```
+
+## Insurability audit for agent builders (no licence needed)
+
+```bash
+agent-insure audit examples/agent-profile.json --out audit.html
+#   AP bot (accounts payable): exposure 38/100, indicative premium $4,546.71 a year
+#   human_approval  -$1,515.57/yr  Require a person to approve payments ... above a threshold.
+#   controls: 3 of 4 in place  [ ] A written incident runbook, tried at least once
+```
+
+- **Who buys it:** teams shipping agents that move money or change data. They need answers for enterprise
+  security reviews, and they want to know what cover would cost before they ask for it.
+- **What it reports:**
+  - an exposure score;
+  - the largest loss one bad run could cause;
+  - missing guardrails, ranked by how much each would lower an indicative premium (priced on the same model
+    as `quote`, or on a carrier's table with `--rates`);
+  - four operational controls (kill switch, rehearsed runbook, scoped keys, approval threshold), with the fix
+    for each.
+- It is a readiness report with indicative figures. It sells no cover and needs no carrier.
 
 ## Rate on the carrier's own table
 

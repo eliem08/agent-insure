@@ -73,5 +73,14 @@
    "deductible": 1000,
    "prior_claims": 0
   }
+ },
+ {
+  "op": "audit",
+  "payload": {
+   "profile": {
+    "name": "agent-profile.json",
+    "content": "{\n  \"agent\": \"AP bot (accounts payable)\",\n  \"actions\": [\"payments\", \"email\"],\n  \"spend_limit\": 10000,\n  \"limit\": 250000,\n  \"guardrails\": [\"audit_log\"],\n  \"controls\": {\"kill_switch\": true, \"incident_runbook\": false, \"scoped_keys\": true, \"approval_threshold\": 500},\n  \"runs_per_day\": 200\n}\n"
+   }
+  }
  }
 ]
